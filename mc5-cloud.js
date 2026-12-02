@@ -16,7 +16,7 @@
     const activity=current?.minicases?.[4];
     if(!activity?.active||!activity.sections?.[section-1]?.active)throw Error('MC5 is not open for this section.');
     if(Number(new URLSearchParams(location.search).get('seccion'))!==section)throw Error('Your section is fixed by the hub.');
-    if(!MinicaseAccess.hasGrant(5,section,activity.accessPasswordHash))throw Error('Return to the hub and enter the MC5 class password.');
+    if(!MinicaseAccess.hasGrant(5,section,activity.accessPasswordHash,activity.accessPasswordRequired))throw Error('Return to the hub and enter the MC5 class password.');
   }
   async function login(password){
     if(!config)await boot();

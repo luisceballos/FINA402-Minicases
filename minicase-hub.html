@@ -152,7 +152,7 @@ input:checked+.tslider:before{transform:translateX(18px);}
 <script src="mc3-model.js"></script>
 <script src="MC3/nvda-data.js"></script>
 <script defer src="minicase-admin.js?v=20261122-mc5"></script>
-<script defer src="minicase-access.js?v=20261104-access"></script></head>
+<script defer src="minicase-access.js?v=20261202-password"></script></head>
 <body>
 
 <header>
@@ -356,6 +356,7 @@ function renderGrid(){
 function openGS(idx){
   currentMC=idx;document.getElementById('gs-password').value='';document.getElementById('gs-password-error').textContent='';
   const mc=cfg.minicases[idx];
+  const needsPassword=mc.accessPasswordRequired!==false;document.getElementById('gs-password').hidden=!needsPassword;document.querySelector('label[for="gs-password"]').hidden=!needsPassword;
   document.getElementById('gs-title').textContent=(mc.title||'Minicase '+(idx+1))+(mc.individual?' — Select Your Section':' — Select Your Group');document.getElementById('gs-group').hidden=!!mc.individual;document.getElementById('gs-group-label').hidden=!!mc.individual;
   // populate sections
   const secSel=document.getElementById('gs-section');
@@ -404,7 +405,7 @@ function updateGroupDropdown(){
 async function goToMinicase(){
  const si=document.getElementById('gs-section').value,gi=document.getElementById('gs-group').value;if(si==='')return;const mc=cfg.minicases[currentMC];if(!mc.individual&&!gi)return;
  const button=document.getElementById('gs-go');button.disabled=true;
- try{await MinicaseAccess.grant(currentMC+1,Number(si)+1,document.getElementById('gs-password').value,mc.accessPasswordHash);document.getElementById('gs-password').value='';window.location.href='minicase'+(currentMC+1)+'.html?seccion='+(Number(si)+1)+(mc.individual?'':'&grupo='+gi);}catch(e){document.getElementById('gs-password-error').textContent=e.message;button.disabled=false;}
+ try{await MinicaseAccess.grant(currentMC+1,Number(si)+1,document.getElementById('gs-password').value,mc.accessPasswordHash,mc.accessPasswordRequired);document.getElementById('gs-password').value='';window.location.href='minicase'+(currentMC+1)+'.html?seccion='+(Number(si)+1)+(mc.individual?'':'&grupo='+gi);}catch(e){document.getElementById('gs-password-error').textContent=e.message;button.disabled=false;}
 }
 
 function closeGS(){document.getElementById('gs-overlay').classList.remove('show');currentMC=null;}
@@ -464,7 +465,7 @@ function renderSettings(){
         (i===4?'<div style="padding:16px;margin-bottom:16px;background:#eef4fa;border:1px solid #c5d5e5;border-radius:8px"><strong>MC5 · Individual options minicase</strong><p><a href="minicase5.html?instructor=1" target="_blank" rel="noopener" style="display:inline-block;padding:12px 16px;background:var(--navy);color:white;border-radius:6px;text-decoration:none">Open MC5 instructor results and answer guide</a></p><p>View section participation and individual answers, release names, or test with synthetic identities.</p></div>':'')+
         '<div class="frow"><label>Title</label><input type="text" id="mc-title-'+i+'" value="'+(mc.title||'Minicase '+(i+1))+'" oninput="refreshPreview('+i+')" placeholder="e.g. Portfolio Diversification"></div>'+
         '<div class="frow"><label>Description (optional)</label><input type="text" id="mc-desc-'+i+'" value="'+(mc.description||'')+'" placeholder="Short description shown on card"></div>'+
-        '<div class="frow"><label>Minicase access password</label><input type="password" autocomplete="new-password" id="mc-password-'+i+'" placeholder="Set a new class password; leave blank to keep current"><span style="font-size:.8rem">'+(mc.accessPasswordHash?'Password configured':'Password required before opening')+'. Students enter this password in addition to selecting a section.</span></div>'+
+        '<div class="frow"><label>Minicase access password</label><input type="password" autocomplete="new-password" id="mc-password-'+i+'" placeholder="Set a new class password; leave blank to keep current"><span style="font-size:.8rem">'+(mc.accessPasswordRequired===false?'Class password disabled. Set a new password to enable it again.':(mc.accessPasswordHash?'Password configured':'Password required before opening')+'. Students enter this password in addition to selecting a section.')+'</span></div>'+
         '<div class="frow"><label style="margin-bottom:6px;">Submission Status</label>'+
           '<button onclick="loadStatusForMC('+i+')" style="padding:5px 12px;background:var(--navy);color:#fff;border:none;border-radius:5px;font-size:.78rem;cursor:pointer;margin-bottom:8px;">📊 Load Status</button>'+
           '<div id="mc-status-'+i+'"><span style="color:var(--muted);font-size:.8rem">Click to load who has submitted.</span></div>'+
@@ -518,7 +519,7 @@ async function saveSettings(){
       const actEl=document.getElementById('sec-active-'+i+'-'+si);
       sections.push({name:'Section '+(si+1),active:actEl?actEl.checked:true,...(i===3||cfg.minicases[i].individual?{}:{groups:grpEl?parseInt(grpEl.value)||5:5})});
     }
-    const newCasePassword=document.getElementById('mc-password-'+i).value;const accessPasswordHash=newCasePassword?await MinicaseAccess.hash(newCasePassword):cfg.minicases[i].accessPasswordHash;return{...cfg.minicases[i],accessPasswordHash,...([3,4].includes(i)?{individual:true,submissionMode:'individual'}:{}),active:document.getElementById('mc-active-'+i).checked,title:document.getElementById('mc-title-'+i).value.trim()||'Minicase '+(i+1),description:document.getElementById('mc-desc-'+i).value.trim(),sections};
+    const newCasePassword=document.getElementById('mc-password-'+i).value;const accessPasswordHash=newCasePassword?await MinicaseAccess.hash(newCasePassword):cfg.minicases[i].accessPasswordHash;return{...cfg.minicases[i],accessPasswordHash,...(newCasePassword?{accessPasswordRequired:true}:{}),...([3,4].includes(i)?{individual:true,submissionMode:'individual'}:{}),active:document.getElementById('mc-active-'+i).checked,title:document.getElementById('mc-title-'+i).value.trim()||'Minicase '+(i+1),description:document.getElementById('mc-desc-'+i).value.trim(),sections};
   }));
   cfg.minicases=minicases;
   // Save Anthropic key if provided
